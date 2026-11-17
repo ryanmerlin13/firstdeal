@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="FirstDeal helps college athletes check NIL offers for red flags, estimate what a deal should pay, and know what to report.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2313202E%22/%3E%3Cpath%20d%3D%22M22%2014h22v8H31v6h11v8H31v8h-9z%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2218%22%20y%3D%2249%22%20width%3D%2228%22%20height%3D%224%22%20fill%3D%22%23FFB27A%22/%3E%3C/svg%3E">
+<title>FirstDeal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+[hidden]{display:none!important}
+img{max-width:100%}
+/* Layout: a single-column "deal desk" — brand bar, three tool tabs, each tool = input card + marked-up result. */
+:root{
+  --paper:#F2F4F6; --sheet:#FFFFFF; --ink:#13202E; --ink-2:#4A5868; --rule:#D9DEE4;
+  --accent:#0E6B5C; --accent-ink:#FFFFFF; --accent-soft:#DCEFEA;
+  --hi:#FFB27A; --bad:#B42318; --bad-soft:#FDE7E4; --warn:#9A5B00; --warn-soft:#FFF1D6; --ok:#17643F; --ok-soft:#DFF3E7;
+  --f-display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --brand:#FFB27A; --brand-ink:#13202E;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0E151D; --sheet:#16202B; --ink:#E7ECF1; --ink-2:#9AA8B6; --rule:#2A3644;
+  --accent:#3FBFA6; --accent-ink:#06231D; --accent-soft:#16352F;
+  --hi:#7A4526; --bad:#FF8A7A; --bad-soft:#3A1A17; --warn:#F2B455; --warn-soft:#3A2A0E; --ok:#6BD39A; --ok-soft:#14321F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0E151D; --sheet:#16202B; --ink:#E7ECF1; --ink-2:#9AA8B6; --rule:#2A3644;
+  --accent:#3FBFA6; --accent-ink:#06231D; --accent-soft:#16352F;
+  --hi:#7A4526; --bad:#FF8A7A; --bad-soft:#3A1A17; --warn:#F2B455; --warn-soft:#3A2A0E; --ok:#6BD39A; --ok-soft:#14321F; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--f-body);margin:0}
+.wrap{max-width:880px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:20px 56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+header.brand{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;padding-block:8px 18px;border-bottom:2px solid var(--ink)}
+.logo{font-family:var(--f-display);font-weight:800;font-size:2rem;letter-spacing:-.035em;line-height:1;display:flex;align-items:center;gap:.1em}
+.logo span{background:var(--brand);color:var(--brand-ink);padding:.1em .14em .12em}
+.tag{color:var(--ink-2);font-size:.95rem;max-width:34ch}
+nav.tabs{display:flex;gap:6px;margin-block:18px 20px;overflow-x:auto}
+nav.tabs button{font:600 .95rem var(--f-body);border:1.5px solid var(--rule);background:var(--sheet);color:var(--ink);padding:10px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;display:flex;gap:8px;align-items:center}
+nav.tabs button .n{font:500 .75rem var(--f-mono);color:var(--ink-2)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+nav.tabs button[aria-selected="true"] .n{color:var(--paper);opacity:.7}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lede{font-size:1.05rem;color:var(--ink-2);max-width:62ch;margin:6px 0 18px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);padding:18px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:6px}
+.hint{font-weight:400;color:var(--ink-2);font-size:.82rem}
+input[type=number],input[type=text],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px}
+textarea{min-height:170px;resize:vertical;font:400 .92rem/1.5 var(--f-mono)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:700 .95rem var(--f-body);border:0;border-radius:8px;padding:11px 16px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--rule)}
+.btn[disabled]{opacity:.55;cursor:default}
+.example{display:inline-block;font:500 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;background:var(--hi);color:var(--ink);padding:2px 7px;border-radius:4px}
+.eyebrow{font:500 .74rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.verdict{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:var(--r);border:1.5px solid}
+.verdict .stamp{font:800 .8rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border:2px solid;border-radius:6px;transform:rotate(-3deg);white-space:nowrap}
+.v-bad{background:var(--bad-soft);border-color:var(--bad);color:var(--ink)} .v-bad .stamp{color:var(--bad);border-color:var(--bad)}
+.v-warn{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)} .v-warn .stamp{color:var(--warn);border-color:var(--warn)}
+.v-ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ink)} .v-ok .stamp{color:var(--ok);border-color:var(--ok)}
+ul.flags{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+ul.flags li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 14px;border:1px solid var(--rule);border-left:5px solid var(--rule);border-radius:8px;background:var(--sheet)}
+ul.flags li.high{border-left-color:var(--bad)} ul.flags li.medium{border-left-color:var(--warn)} ul.flags li.low{border-left-color:var(--ink-2)}
+.sev{font:500 .7rem var(--f-mono);text-transform:uppercase;letter-spacing:.06em;padding-top:3px;min-width:56px}
+li.high .sev{color:var(--bad)} li.medium .sev{color:var(--warn)} li.low .sev{color:var(--ink-2)}
+.flag-t{font-weight:700} .flag-b{grid-column:2;color:var(--ink-2);font-size:.92rem;min-width:0}
+.flag-b mark{background:var(--hi);color:var(--ink);font-family:var(--f-mono);font-size:.85rem;padding:0 3px}
+.ask{grid-column:2;font-size:.9rem} .ask b{color:var(--accent)}
+.section-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.muted{color:var(--ink-2)}
+.small{font-size:.85rem}
+ol.list,ul.list{margin:6px 0 0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.drop{border:1.5px dashed var(--rule);border-radius:8px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--ink-2)}
+.drop img{max-height:90px;border-radius:6px;border:1px solid var(--rule)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--rule);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spinner{animation:none}}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.big{font:800 2.1rem var(--f-display);letter-spacing:-.02em}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:.93rem}
+.kv .num{text-align:right}
+.kv .tot{border-top:1.5px solid var(--ink);padding-top:6px;font-weight:700}
+.bar{position:relative;height:30px;margin-block:28px 30px;border-radius:6px;background:var(--paper);border:1px solid var(--rule)}
+.bar .range{position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:2px solid var(--accent);border-right:2px solid var(--accent)}
+.bar .pin{position:absolute;top:-7px;bottom:-7px;width:3px;background:var(--ink);border-radius:2px}
+.bar .lab{position:absolute;font:500 .72rem var(--f-mono);white-space:nowrap;transform:translateX(-50%)}
+.bar .lab.top{top:-24px} .bar .lab.bot{bottom:-24px;color:var(--ink-2)}
+.pill{display:inline-block;font:700 .78rem var(--f-body);padding:3px 10px;border-radius:999px}
+.p-bad{background:var(--bad-soft);color:var(--bad)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-ok{background:var(--ok-soft);color:var(--ok)}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.compare > div{border:1px solid var(--rule);border-radius:8px;padding:12px}
+.check{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
+.check li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.check .box{width:24px;height:24px;border-radius:6px;border:2px solid var(--accent);display:grid;place-items:center;font:700 .8rem var(--f-mono);color:var(--accent)}
+.check li.must .box{background:var(--accent);color:var(--accent-ink)}
+.check h3{font-size:1.02rem;margin-bottom:2px}
+.check p{margin:0;color:var(--ink-2);font-size:.92rem}
+.advisor{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--ink);color:var(--paper);border-radius:var(--r);padding:18px}
+.advisor h3{font-size:1.15rem}
+.advisor p{margin:4px 0 0;opacity:.85;font-size:.92rem;max-width:52ch}
+.advisor .btn{background:var(--brand);color:var(--brand-ink)}
+.note{font-size:.82rem;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:14px;margin-top:28px;max-width:70ch}
+.msg{font-size:.9rem;padding:10px 12px;border-radius:8px;background:var(--warn-soft);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.82rem;border:1px solid var(--rule);border-radius:999px;padding:4px 10px;background:var(--paper)}
+@media (max-width:520px){.big{font-size:1.7rem}.logo{font-size:1.7rem}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="brand">
+    <div class="logo">First<span>Deal</span></div>
+    <div class="tag">Here for your first deal and still here for the next one.</div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Tools">
+    <button role="tab" id="tab-check" aria-selected="true" aria-controls="panel-check"><span class="n">01</span>Check an offer</button>
+    <button role="tab" id="tab-value" aria-selected="false" aria-controls="panel-value"><span class="n">02</span>What it's worth</button>
+    <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report"><span class="n">03</span>Report it</button>
+  </nav>
+
+  <!-- CHECK -->
+  <section id="panel-check" role="tabpanel" aria-labelledby="tab-check" class="stack">
+    <div>
+      <h1>Is this offer real, and what am I signing?</h1>
+      <p class="lede">Paste a DM, email or contract, or upload a screenshot. You get the deal in plain English, the clauses to push back on, and what to ask before you say yes.</p>
+    </div>
+
+    <div class="card stack">
+      <div class="section-h"><label for="offer">The offer <span class="hint">— paste the message or contract text</span></label></div>
+      <textarea id="offer" spellcheck="false" placeholder="Paste the brand's DM, email or contract here"></textarea>
+      <div class="drop" id="drop">
+        <input type="file" id="shot" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        <button class="btn ghost" id="shotBtn" type="button">Upload a screenshot</button>
+        <span id="shotName">Got it as an Instagram DM? A screenshot works.</span>
+      </div>
+      <div class="grid2">
+        <div><label for="level">Where you play</label>
+          <select id="level">
+            <option value="" selected disabled>Choose one</option>
+            <option value="d1p4">Division I, power conference</option>
+            <option value="d1">Division I, other conference</option>
+            <option value="d2">Division II</option>
+            <option value="d3">Division III</option>
+            <option value="hs">High school</option>
+          </select></div>
+        <div><label for="sport">Sport</label><input type="text" id="sport" placeholder="e.g. Soccer"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="scanBtn" type="button">Check this offer</button>
+        <button class="btn ghost" id="aiBtn" type="button">Get the full review</button>
+        <button class="btn ghost" id="clearBtn" type="button">Clear</button>
+      </div>
+      <p class="small muted" id="aiNote" style="margin:0">“Check this offer” runs instantly in your browser. “Get the full review” asks Claude to read the whole thing, screenshot included, and uses your Claude account.</p>
+    </div>
+
+    <div id="checkOut" class="stack" aria-live="polite"></div>
+
+  </section>
+
+  <!-- VALUE -->
+  <section id="panel-value" role="tabpanel" aria-labelledby="tab-value" class="stack" hidden>
+    <div>
+      <h1>What should this deal pay?</h1>
+      <p class="lede">Brands pay for attention, so this estimate counts both how many people see your posts and how many actually engage with them. Put in your numbers and the offer, and you'll see whether to take it or counter.</p>
+    </div>
+    <div class="card stack">
+      <div class="grid2">
+        <div><label for="fol">Followers <span class="hint">— your main platform</span></label><input type="number" id="fol" min="0" placeholder="e.g. 2400"></div>
+        <div><label for="eng">Avg. likes + comments <span class="hint">— last 5 posts</span></label><input type="number" id="eng" min="0" placeholder="e.g. 210"></div>
+        <div><label for="vlevel">Where you play</label>
+          <select id="vlevel">
+            <option value="" selected disabled>Choose one</option>
+            <option value="d1p4">Division I, power conference</option>
+            <option value="d1">Division I, other conference</option>
+            <option value="d2">Division II</option>
+            <option value="d3">Division III</option>
+            <option value="hs">High school</option>
+          </select></div>
+      </div>
+      <div class="eyebrow">What they're asking for</div>
+      <div class="grid2">
+        <div><label for="dPost">Feed posts</label><input type="number" id="dPost" min="0" placeholder="0"></div>
+        <div><label for="dReel">Reels / TikToks</label><input type="number" id="dReel" min="0" placeholder="0"></div>
+        <div><label for="dStory">Stories</label><input type="number" id="dStory" min="0" placeholder="0"></div>
+      </div>
+      <div class="eyebrow">What they're offering</div>
+      <div class="grid2">
+        <div><label for="oCash">Cash ($)</label><input type="number" id="oCash" min="0" placeholder="0"></div>
+        <div><label for="oProd">Product / gear value ($)</label><input type="number" id="oProd" min="0" placeholder="0"></div>
+      </div>
+    </div>
+    <div id="valueOut" class="stack" aria-live="polite"></div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="panel-report" role="tabpanel" aria-labelledby="tab-report" class="stack" hidden>
+    <div>
+      <h1>Stay eligible: what to report, and where</h1>
+      <p class="lede">Most athletes we talked to knew they had to report something but not what, when or to whom. Answer three questions to get your checklist.</p>
+    </div>
+    <div class="card grid2">
+      <div><label for="rVal">Total deal value ($) <span class="hint">— cash + gear</span></label><input type="number" id="rVal" min="0" placeholder="e.g. 750"></div>
+      <div><label for="rLevel">Where you play</label>
+        <select id="rLevel">
+            <option value="" selected disabled>Choose one</option>
+          <option value="d1">Division I</option>
+          <option value="d23">Division II or III</option>
+          <option value="hs">High school</option>
+        </select></div>
+      <div><label for="rPayer">Who's paying</label>
+        <select id="rPayer">
+            <option value="" selected disabled>Choose one</option>
+          <option value="brand">A brand or local business</option>
+          <option value="collective">A collective, booster or alum</option>
+          <option value="school">My school</option>
+        </select></div>
+    </div>
+    <div class="card"><ul class="check" id="reportOut"></ul></div>
+  </section>
+
+
+  <p class="note">FirstDeal gives education, not legal advice. For a large or unusual contract, talk to a licensed lawyer, and always clear deals with your school's compliance office. Value estimates are a starting point for negotiating, not a promise of what a brand will pay.</p>
+</div>
+
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- tabs ---------- */
+const tabs = ["check","value","report"];
+function show(name){
+  tabs.forEach(t=>{
+    $("#tab-"+t).setAttribute("aria-selected", String(t===name));
+    $("#panel-"+t).hidden = t!==name;
+  });
+  try{ localStorage.setItem("fd-tab", name); }catch(e){}
+}
+tabs.forEach(t => $("#tab-"+t).addEventListener("click", ()=>show(t)));
+const h = (location.hash||"").slice(1);
+let startTab = tabs.includes(h) ? h : null;
+if(!startTab){ try{ startTab = localStorage.getItem("fd-tab"); }catch(e){} }
+if(tabs.includes(startTab)) show(startTab);
+
+
+/* ---------- 01 CHECK: instant rule scan ---------- */
+const RULES = [
+  {sev:"high", t:"They want you to pay them", re:/\b(purchase|buy|pay)\b[^.\n]{0,40}\b(kit|fee|starter|package|deposit|membership|to (join|secure|lock))|\b(starter kit|sign[- ]?up fee|activation fee|registration fee)\b/i,
+   why:"Legit brands pay you. A deal that makes you buy a kit or pay a fee first is the most common NIL scam.", ask:"Ask them to drop the fee in writing. If they won't, walk away."},
+  {sev:"high", t:"They get your likeness forever", re:/\b(perpetual|in perpetuity|irrevocabl[ey]|forever)\b/i,
+   why:"“Perpetual” or “irrevocable” means they can keep using your name and photos after the deal ends, even after you graduate, and you can't take it back.", ask:"Limit their use to the deal's dates, plus 30–90 days to take posts down."},
+  {sev:"medium", t:"Rights in every channel, worldwide", re:/\b(worldwide|all media|any media|throughout the universe|royalty[- ]free)\b/i,
+   why:"Your photos could show up in paid ads, packaging or billboards, and you'd get nothing more for it.", ask:"Limit use to organic posts on their own social accounts. Paid ads cost extra."},
+  {sev:"medium", t:"Exclusivity that outlasts the deal", re:/\bexclusiv|\bmay not (promote|endorse|work with)|\bnon[- ]?compete\b/i,
+   why:"Exclusivity can block a better deal later. If it runs past the end of the deal, you're giving that time away for free.", ask:"Narrow it to direct competitors, during the deal only, and price it in."},
+  {sev:"medium", t:"Slow or conditional payment", re:/\b(within|after)\s+(60|90|120|180)\s+days\b|\bnet[- ]?(60|90|120)\b|\bupon (approval|satisfaction)\b/i,
+   why:"Waiting 60–90+ days to get paid, or being paid only “upon approval,” gives them room to never pay.", ask:"Ask for half up front and the rest within 30 days of each post."},
+  {sev:"medium", t:"Pressure to decide now", re:/\b(expires? in|within) \d+ ?(hours?|hrs?)\b|\b(act now|today only|limited spots?|lock in your spot|reply yes)\b/i,
+   why:"Real brands give you time to read the contract and clear it with compliance. A countdown is designed to rush you.", ask:"Tell them you need compliance approval first. Good brands will wait."},
+  {sev:"medium", t:"Product your school may restrict", re:/\b(energy|caffein|pre[- ]?workout|supplement|alcohol|beer|vape|nicotine|cbd|thc|cannabis|casino|sportsbook|betting|bet\b|gambling)/i,
+   why:"Many schools ban alcohol, gambling, cannabis and tobacco deals. Some also restrict energy drinks and supplements because of drug-testing rules.", ask:"Check your school's banned-category list before you reply."},
+  {sev:"low", t:"Payment in “commission” or points only", re:/\b(commission|affiliate|promo code|points)\b/i,
+   why:"If you only earn when followers buy, you could do all the work and make $0.", ask:"Ask for a guaranteed minimum on top of any commission."},
+  {sev:"low", t:"Auto-renewal", re:/\b(auto(matically)?[- ]?renew|renews? automatically|evergreen)\b/i,
+   why:"The deal could keep going, with exclusivity attached, unless you remember to cancel.", ask:"Make it end on a fixed date. Renewal should need both of you to agree."},
+  {sev:"low", t:"Payment by gift card, crypto or app transfer", re:/\b(gift ?card|crypto|bitcoin|usdt|zelle|cash ?app|venmo)\b/i,
+   why:"Hard to trace and hard to recover. These are common in fake brand outreach.", ask:"Ask for a written contract and a traceable payment such as a check, ACH or PayPal business."},
+];
+const CHECKS_MISSING = [
+  {re:/\$\s?\d|\d+\s?(dollars|usd)/i, msg:"No dollar amount stated."},
+  {re:/\b(post|story|stories|reel|tiktok|video|appearance|deliverable)/i, msg:"Doesn't say exactly what you have to post or do."},
+  {re:/\b(day|week|month|term|through|until|ends?)\b/i, msg:"No start or end date."},
+];
+
+function scan(text){
+  const flags = [];
+  for(const r of RULES){
+    const m = text.match(r.re);
+    if(m) flags.push({severity:r.sev, title:r.t, quote:m[0], why:r.why, ask:r.ask});
+  }
+  const missing = CHECKS_MISSING.filter(c => !c.re.test(text)).map(c=>c.msg);
+  const highs = flags.filter(f=>f.severity==="high").length, meds = flags.filter(f=>f.severity==="medium").length;
+  let verdict = "ok";
+  if(highs) verdict = "bad"; else if(meds || missing.length >= 2) verdict = "warn";
+  return {flags, missing, verdict};
+}
+
+const STAMP = {bad:["Don't sign yet","v-bad"], warn:["Proceed with care","v-warn"], ok:["Looks clean so far","v-ok"]};
+const AI_TO_V = {likely_scam:"bad", proceed_with_caution:"warn", looks_legit:"ok"};
+
+function renderFlags(flags){
+  if(!flags.length) return `<p class="muted" style="margin:0">No red-flag language found.</p>`;
+  const order = {high:0,medium:1,low:2};
+  return `<ul class="flags">${flags.slice().sort((a,b)=>(order[a.severity]??3)-(order[b.severity]??3)).map(f=>`
+    <li class="${esc(f.severity)}"><span class="sev">${esc(f.severity)}</span><span class="flag-t">${esc(f.title)}</span>
+      <div class="flag-b">${f.quote?`<mark>“${esc(f.quote)}”</mark> `:""}${esc(f.why)}</div>
+      ${f.ask?`<div class="ask"><b>Ask for:</b> ${esc(f.ask)}</div>`:""}</li>`).join("")}</ul>`;
+}
+
+function renderScan(r){
+  const [stamp, cls] = STAMP[r.verdict];
+  const lead = r.verdict==="bad" ? "This offer has at least one term that usually means a scam or a bad deal."
+    : r.verdict==="warn" ? "Nothing screams scam, but some terms are worth pushing back on before you sign."
+    : "The instant check didn't catch common red flags. The full review reads the whole offer in context.";
+  $("#checkOut").innerHTML = `
+    <div class="verdict ${cls}"><span class="stamp">${stamp}</span><div><strong>Instant check</strong><div class="small">${lead}</div></div></div>
+    <div class="card stack"><div class="section-h"><h2 style="font-size:1.2rem">Red flags</h2><span class="eyebrow">${r.flags.length} found</span></div>${renderFlags(r.flags)}
+    ${r.missing.length?`<div><div class="eyebrow" style="margin-bottom:4px">Missing from the offer</div><ul class="list">${r.missing.map(m=>`<li>${esc(m)}</li>`).join("")}</ul></div>`:""}
+    </div>`;
+}
+
+$("#scanBtn").addEventListener("click", ()=>{
+  const t = $("#offer").value.trim();
+  if(!t){ $("#checkOut").innerHTML = `<p class="msg">Paste the offer text first. For a screenshot only, use “Get the full review.”</p>`; return; }
+  renderScan(scan(t));
+});
+$("#clearBtn").addEventListener("click", ()=>{
+  $("#offer").value=""; shotFile=null; $("#shotName").textContent="Got it as an Instagram DM? A screenshot works."; $("#checkOut").innerHTML=""; $("#offer").focus();
+});
+
+/* screenshot */
+let shotFile = null;
+$("#shotBtn").addEventListener("click", ()=> $("#shot").click());
+$("#shot").addEventListener("change", e=>{
+  shotFile = e.target.files[0] || null;
+  $("#shotName").textContent = shotFile ? `Attached: ${shotFile.name}` : "Got it as an Instagram DM? A screenshot works.";
+});
+const drop = $("#drop");
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev, e=>{e.preventDefault(); drop.style.borderColor="var(--accent)";}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev, ()=>{drop.style.borderColor="";}));
+drop.addEventListener("drop", e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f && f.type.startsWith("image/")){ shotFile=f; $("#shotName").textContent=`Attached: ${f.name}`; }});
+
+/* ---------- 01 CHECK: full review via Claude ---------- */
+let sample = null, canImg = false, aiCtl = null;
+(async()=>{
+  try{
+    sample = window.claude ? await window.claude.use("sample") : null;
+    if(sample){ const lim = await sample.limits().catch(()=>null); canImg = !!lim?.images; }
+  }catch(e){ sample = null; }
+  if(!sample){
+    $("#aiBtn").hidden = true;
+    $("#aiNote").textContent = "“Check this offer” runs instantly in your browser. The full Claude review is available when you open FirstDeal inside Claude.";
+  }
+  if(!canImg){ $("#drop").hidden = true; }
+})();
+
+const LEVELS = {d1p4:"NCAA Division I, power conference", d1:"NCAA Division I, non-power conference", d2:"NCAA Division II", d3:"NCAA Division III", hs:"High school athlete"};
+
+function buildPrompt(text, hasImg){
+  return `You are an NIL deal reviewer for FirstDeal, an education-first service for college athletes signing their first small NIL deals without an agent. Review the offer below for the athlete. Be concrete and plain-spoken, like a knowledgeable older teammate. You are not a lawyer; don't give legal conclusions, give practical guidance.
+
+Athlete: ${LEVELS[$("#level").value] || "level not given"}, sport: ${$("#sport").value || "not given"}.
+${hasImg ? "The attached image is a screenshot of the offer (DM, email or contract). Read it carefully." : ""}
+Offer text:
+"""
+${text || "(see screenshot)"}
+"""
+
+Reply with ONLY a JSON object, no other text, in exactly this shape:
+{
+ "verdict": "looks_legit" | "proceed_with_caution" | "likely_scam",
+ "verdict_reason": "one or two sentences",
+ "plain_english": ["3-6 short bullets: what you'd do, what you'd get, when you'd get paid, how long it lasts"],
+ "red_flags": [{"severity":"high"|"medium"|"low","title":"short label","quote":"exact short phrase from the offer, or empty","why":"why it matters to this athlete","ask":"what to ask for instead"}],
+ "missing": ["important terms the offer leaves out"],
+ "questions_for_brand": ["2-5 questions to send back before agreeing"],
+ "compliance": ["2-4 notes on school compliance, reporting (e.g. NCAA Division I deals of $600+ from third parties are disclosed through NIL Go), restricted product categories, and taxes; say when they should confirm with their compliance office"]
+}`;
+}
+
+function renderAI(d){
+  const v = AI_TO_V[d.verdict] || "warn";
+  const [stamp, cls] = STAMP[v];
+  const list = (arr) => Array.isArray(arr) && arr.length ? `<ul class="list">${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="muted small" style="margin:0">Nothing to add.</p>`;
+  $("#checkOut").innerHTML = `
+    <div class="verdict ${cls}"><span class="stamp">${stamp}</span><div><strong>Full review</strong><div class="small">${esc(d.verdict_reason)}</div></div></div>
+    <div class="card"><h2 style="font-size:1.2rem;margin-bottom:6px">The deal in plain English</h2>${list(d.plain_english)}</div>
+    <div class="card stack"><div class="section-h"><h2 style="font-size:1.2rem">Red flags</h2><span class="eyebrow">${(d.red_flags||[]).length} found</span></div>${renderFlags(Array.isArray(d.red_flags)?d.red_flags:[])}</div>
+    <div class="grid2">
+      <div class="card"><h2 style="font-size:1.1rem;margin-bottom:6px">Missing from the offer</h2>${list(d.missing)}</div>
+      <div class="card"><h2 style="font-size:1.1rem;margin-bottom:6px">Send these back first</h2>${list(d.questions_for_brand)}</div>
+    </div>
+    <div class="card"><h2 style="font-size:1.1rem;margin-bottom:6px">Compliance &amp; taxes</h2>${list(d.compliance)}</div>`;
+}
+
+const ERR = {
+  not_granted:"Claude review wasn't allowed for this page. The instant check still works.",
+  sampling_disabled:"Claude isn't available on this account. The instant check still works.",
+  rate_limited:"Too many reviews at once. Wait a minute and try again.",
+  session_expired:"Sign in to Claude again, then retry.",
+  image_rejected:"That screenshot couldn't be read. Try a PNG or JPG.",
+  refused:"Claude couldn't review that text. Try pasting only the offer.",
+  invalid_json:"The review came back garbled. Try again.",
+  prompt_too_large:"That's too long. Paste just the offer or contract terms.",
+};
+$("#aiBtn").addEventListener("click", async ()=>{
+  if(!sample) return;
+  if(aiCtl){ aiCtl.abort(); return; }
+  const text = $("#offer").value.trim();
+  if(!text && !shotFile){ $("#checkOut").innerHTML = `<p class="msg">Paste the offer or attach a screenshot first.</p>`; return; }
+  aiCtl = new AbortController();
+  const btn = $("#aiBtn"); btn.textContent = "Stop";
+  $("#checkOut").innerHTML = `<div class="card"><span class="spinner"></span>Reading the offer like an advisor would. This can take up to a minute.</div>`;
+  try{
+    const opts = {signal: aiCtl.signal};
+    if(shotFile && canImg) opts.images = [shotFile];
+    const d = await sample.json(buildPrompt(text, !!opts.images), opts);
+    if(!d || typeof d !== "object") throw {code:"invalid_json"};
+    renderAI(d);
+  }catch(e){
+    if(e?.code === "cancelled"){ renderScan(scan(text)); }
+    else{
+      $("#checkOut").innerHTML = `<p class="msg">${esc(ERR[e?.code] || "The review didn't finish. Try again in a moment.")}</p>`;
+      if(e?.code==="not_granted"||e?.code==="sampling_disabled"){ btn.hidden = true; }
+    }
+  }finally{ aiCtl = null; btn.textContent = "Get the full review"; }
+});
+
+/* ---------- 02 VALUE ---------- */
+const TIER = {d1p4:{m:1.25,l:"Power-conference D1 ×1.25"}, d1:{m:1,l:"Other D1 ×1.00"}, d2:{m:.85,l:"Division II ×0.85"}, d3:{m:.75,l:"Division III ×0.75"}, hs:{m:.8,l:"High school ×0.80"}};
+const W = {post:1, reel:1.4, story:.35};
+const RATE_LO = .10, RATE_HI = .35, REACH_LO = 4, REACH_HI = 12, FLOOR_LO = 25, FLOOR_HI = 75;
+
+function num(id){ const v = parseFloat($(id).value); return isFinite(v) && v>0 ? v : 0; }
+function value(){
+  const F = num("#fol"), E = num("#eng"), tier = TIER[$("#vlevel").value];
+  const out = $("#valueOut");
+  if(!tier){ out.innerHTML = `<p class="msg">Pick where you play to see a fair range.</p>`; return; }
+  const units = num("#dPost")*W.post + num("#dReel")*W.reel + num("#dStory")*W.story;
+  const er = F ? E/F : 0;
+  const reachLo = F/1000*REACH_LO, reachHi = F/1000*REACH_HI;
+  const perLo = Math.max(FLOOR_LO, E*RATE_LO + reachLo)*tier.m, perHi = Math.max(FLOOR_HI, E*RATE_HI + reachHi)*tier.m;
+  const lo = perLo*units, hi = perHi*units, mid = (lo+hi)/2;
+  const offer = num("#oCash") + num("#oProd");
+  if(!units){ out.innerHTML = `<p class="msg">Add at least one post, reel or story to estimate a range.</p>`; return; }
+
+  let pill, verdict;
+  if(offer < lo){ pill = `<span class="pill p-bad">Below range</span>`; verdict = `Counter at about <b>${money(mid)}</b>. Their offer is ${money(lo-offer)} under the low end for what they're asking.`; }
+  else if(offer <= hi){ pill = `<span class="pill p-warn">In range</span>`; verdict = offer < mid ? `Fair, but on the low side. Asking for <b>${money(mid)}</b> is reasonable.` : `A fair offer for what they're asking.`; }
+  else { pill = `<span class="pill p-ok">Strong offer</span>`; verdict = `Above the typical range. Still read the terms: a high number can come with long exclusivity or permanent rights.`; }
+
+  const maxX = Math.max(hi, offer)*1.15 || 1;
+  const pct = x => Math.min(100, Math.max(0, x/maxX*100));
+  out.innerHTML = `
+    <div class="card stack">
+      <div class="section-h"><div><div class="eyebrow">Fair range for this ask</div><div class="big num">${money(lo)}–${money(hi)}</div></div>${pill}</div>
+      <div class="bar" role="img" aria-label="Offer ${money(offer)} compared with fair range ${money(lo)} to ${money(hi)}">
+        <div class="range" style="left:${pct(lo)}%;width:${pct(hi)-pct(lo)}%"></div>
+        <div class="pin" style="left:calc(${pct(offer)}% - 1.5px)"></div>
+        <span class="lab top" style="left:${Math.min(88,Math.max(12,pct(offer)))}%">Offer ${money(offer)}</span>
+        <span class="lab bot" style="left:${Math.max(8,pct(lo))}%">${money(lo)}</span>
+        <span class="lab bot" style="left:${Math.min(92,pct(hi))}%">${money(hi)}</span>
+      </div>
+      <p style="margin:0">${verdict}</p>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="eyebrow" style="margin-bottom:8px">How we got there</div>
+        <div class="kv">
+          <span>Engagement rate</span><span class="num">${(er*100).toFixed(1)}%</span>
+          <span>Engagement value per post</span><span class="num">${money(E*RATE_LO)}–${money(E*RATE_HI)}</span>
+          <span>Reach value per post</span><span class="num">${money(reachLo)}–${money(reachHi)}</span>
+          <span>Per feed post (low–high)</span><span class="num">${money(perLo)}–${money(perHi)}</span>
+          <span>School adjustment</span><span class="num">${tier.l}</span>
+          <span>Workload</span><span class="num">${units.toFixed(2)} post-equivalents</span>
+          <span class="tot">Fair range</span><span class="num tot">${money(lo)}–${money(hi)}</span>
+        </div>
+        <p class="small muted" style="margin:10px 0 0">Each engagement is valued at $${RATE_LO.toFixed(2)}–$${RATE_HI.toFixed(2)}, plus $${REACH_LO}–$${REACH_HI} per 1,000 followers for reach, with a floor of $${FLOOR_LO}–$${FLOOR_HI} per post. Reels count 1.4×, stories 0.35×. FirstDeal benchmark v0.</p>
+      </div>
+    </div>`;
+}
+["#fol","#eng","#vlevel","#dPost","#dReel","#dStory","#oCash","#oProd"].forEach(id=>$(id).addEventListener("input", value));
+value();
+
+/* ---------- 03 REPORT ---------- */
+function report(){
+  const v = num("#rVal"), lvl = $("#rLevel").value, payer = $("#rPayer").value;
+  if(!v || !lvl || !payer){ $("#reportOut").innerHTML = `<li style="display:block"><p>Enter the deal value, where you play and who's paying to get your checklist.</p></li>`; return; }
+  const items = [];
+  const add = (must, title, body) => items.push({must, title, body});
+
+  if(lvl === "hs"){
+    add(true, "Check your state's rules first", "High school NIL rules are set by each state's athletic association. Some states don't allow it at all, and most ban using your school's name, logo or uniform.");
+    add(true, "Tell your athletic director", "Many states require you to disclose deals to your school. A parent or guardian usually has to sign too.");
+  } else {
+    add(true, "Send it to compliance before you sign", "Your school's compliance office has to clear the deal. Send the full offer, not a summary. Most schools use an online portal and approve before you post.");
+    if(lvl === "d1"){
+      if(v >= 600) add(true, "Report it in NIL Go", `At ${money(v)}, this deal is over the $600 line. Division I schools in the House settlement have athletes disclose third-party deals of $600 or more through the NIL Go clearinghouse. Your compliance office will tell you how your school handles it.`);
+      else add(false, "Under $600: probably no NIL Go report", `At ${money(v)}, this is under the $600 disclosure line for NIL Go, but your school may still want it logged. Deals with the same payer can add up, so keep track.`);
+    } else {
+      add(true, "Follow your school's disclosure policy", "Division II and III schools set their own reporting rules. Your compliance officer can tell you what to log and when.");
+    }
+  }
+  if(payer === "collective") add(true, "Expect extra review", "Deals from collectives, boosters and alumni get a closer look, to check the pay matches real work. Keep proof of every post or appearance.");
+  if(payer === "school") add(false, "Ask how it's classified", "Money paid directly by your school is handled differently from brand deals. Ask compliance whether it counts toward a roster or revenue-share agreement.");
+  add(true, "Check the banned categories", "Most schools ban alcohol, gambling and sportsbooks, cannabis, tobacco and vaping. Some also restrict energy drinks and supplements.");
+  add(false, "Plan for taxes", `NIL pay is taxable income, and so is free gear, at its fair value. Nobody withholds tax for you. A common rule of thumb is to set aside 25–30% of the cash${v?` (about ${money(v*.25)}–${money(v*.3)} here)`:""}.`);
+  add(false, "Keep a record", "Save the signed agreement, screenshots of each post, and the dates you were paid. You'll need them if compliance or the IRS asks.");
+
+  $("#reportOut").innerHTML = items.map((it,i)=>`<li class="${it.must?"must":""}"><span class="box">${i+1}</span><div><h3>${esc(it.title)}</h3><p>${esc(it.body)}</p></div></li>`).join("");
+}
+["#rVal","#rLevel","#rPayer"].forEach(id=>$(id).addEventListener("input", report));
+report();
+})();
+</script>
+</body>
+</html>
